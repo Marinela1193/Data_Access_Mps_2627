@@ -23,6 +23,8 @@ public class Main {
     private static final String ORIGINS_LONG = "--origins";
     private static final String DESTINATION_SHORT = "-d";
     private static final String DESTINATION_LONG = "--destinations";
+    private static final String CANCELTICKET_SHORT = "-c";
+    private static final String CANCELTICKET_LONG = "--cancel";
 
     public static void main(String[] args) {
 
@@ -106,6 +108,16 @@ public class Main {
                 }else{
                     //we call the method showDestinations
                     FlightService.showDestinations(args[1]);
+                }
+                break;
+            case CANCELTICKET_SHORT:
+            case CANCELTICKET_LONG:
+                if(args.length != 3) {
+                    System.out.println("Error: you need to write the ID of the passenger and the date \n");
+                    LoggerService.log("Error: you need to write the ID of the passenger and the date");
+                    showHelp();
+                }else{
+                    TicketsService.cancelTicket(args[1], args[2]);
                 }
                 break;
             default:

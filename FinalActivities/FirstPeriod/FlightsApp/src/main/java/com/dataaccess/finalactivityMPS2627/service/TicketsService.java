@@ -197,4 +197,80 @@ public class TicketsService {
         }
     }
 
+    public static void cancelTicket(String customer_id, String date){
+
+        if (!ValidationClass.validCustomerId(customer_id)) {
+            System.out.println("Customer id, the flight id and the date is empty, it must be filled.");
+            LoggerService.log("Customer id, the flight id and the date is empty, it must be filled.");
+            return;
+        }
+
+        LocalDate localDate = ValidationClass.correctDate(date);
+        if (localDate == null) {
+            System.out.println("Error: invalid date format. Expected YYYY-MM-DD format.");
+            LoggerService.log("Invalid date format. Expected YYYY-MM-DD format.");
+            return;
+        }
+
+        if (ValidationClass.pastDate(localDate)) {
+            System.out.println("Error: You cannot cancel a ticket for an already past date.");
+            LoggerService.log("Past date in cancelTicket.");
+            return;
+        }
+
+        String cleanCustomerId = customer_id.trim().toUpperCase();
+        Date travelDate = Date.valueOf(localDate);
+
+        String sqlSelect = "SELECT ticket_number FROM tickets " +
+        "WHERE passportno = ? AND date_of_travel = ? AND date_of_cancellation IS NULL";
+
+        String sqlUpdate = "UPDATE tickets SET date_of_cancellation = CURRENT_DATE " +
+                "WHERE ticket_number = ?";
+
+        try(Connection conn = ConnectionManager.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement pstmSelect = conn.prepareStatement(sqlSelect);
+                 PreparedStatement pstmUpdate = conn.prepareStatement(sqlUpdate)) {
+
+
+                pstmSelect.setString(1, cleanCustomerId);
+                pstmSelect.setDate(2, travelDate);
+
+                try (ResultSet rsSelect = pstmSelect.executeQuery()) {
+                    if (rsSelect.next()) {
+                        int ticketNumber = rsSelect.getInt("ticket_number");
+
+                        pstmUpdate.setInt(1, ticketNumber);
+                        int rowsAffected = pstmUpdate.executeUpdate();
+
+                        if (rowsAffected > 0) {
+                            conn.commit();
+                            System.out.println("Ticket cancelled successfully.");
+                            LoggerService.log("Ticket cancelled.");
+
+                        } else {
+                            conn.rollback();
+                            System.out.println("Error: Ticket not found.");
+                            LoggerService.log("Ticket failed to cancel.");
+                        }
+                    } else {
+                        conn.rollback();
+                        System.out.println("Error: Ticket number for this passenger and date not found.");
+                        LoggerService.log("Ticket number for this passenger and date not found.");
+                        return;
+                    }
+                }
+            }catch (SQLException ex) {
+                conn.rollback();
+                System.out.println("Error cancelling ticket: " + ex.getMessage());
+                LoggerService.log("Rollback in cancelTicket: " + ex.getMessage());
+            }finally{
+                conn.setAutoCommit(true);
+            }
+        }catch (SQLException | ClassNotFoundException e) {
+            System.out.println("Database error: " + e.getMessage());
+            LoggerService.log("Database error in cancelTicket: " + e.getMessage());
+        }
+
+    }
 }
