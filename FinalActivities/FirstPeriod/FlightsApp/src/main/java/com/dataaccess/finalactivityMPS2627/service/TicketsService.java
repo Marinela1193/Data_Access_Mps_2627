@@ -174,6 +174,7 @@ public class TicketsService {
                     //we activate again the autocommit
                     conn.setAutoCommit(true);
                 }
+
             }
 
         } catch (SQLException | ClassNotFoundException e) {
