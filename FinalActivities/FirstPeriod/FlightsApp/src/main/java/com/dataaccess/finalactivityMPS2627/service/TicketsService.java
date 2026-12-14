@@ -3,12 +3,20 @@ package com.dataaccess.finalactivityMPS2627.service;
 import com.dataaccess.finalactivityMPS2627.util.ConnectionManager;
 import com.dataaccess.finalactivityMPS2627.util.ValidationClass;
 
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.sql.*;
 import java.sql.Date;
 import java.time.LocalDate;
 
 public class TicketsService {
     public static void buyTickets(String customer_id, String flight_code, String date) {
+        buyTickets(customer_id, flight_code, date, false);
+    }
+
+    public static void buyTickets(String customer_id, String flight_code, String date, boolean print) {
 
         //we validate the parameters received
         if (!ValidationClass.validCustomerId(customer_id)) {
@@ -136,10 +144,21 @@ public class TicketsService {
 
                     //if the new variable is 1 or more then it means the ticket has been added to the DB
                     if (rowsAffected > 0) {
+                        int ticketNumber = -1;
+                        try (ResultSet generatedKeys = psSellTicket.getGeneratedKeys()) {
+                            if (generatedKeys.next()) {
+                                ticketNumber = generatedKeys.getInt(1);
+                            }
+                        }
                         //then we save it
                         conn.commit();
                         System.out.println("Ticket successfully purchased for customer " + cleanCustomerId + " on flight " + cleanFlightCode);
                         LoggerService.log("Ticket bought: Customer " + cleanCustomerId + ", Flight " + cleanFlightCode + ", Date " + travelDate);
+
+                        if (print && ticketNumber != -1) {
+                            printTicket(ticketNumber, cleanCustomerId, cleanFlightCode, travelDate);
+                        }
+
                     } else {
                         //otherwise we do not save anything
                         conn.rollback();
@@ -160,6 +179,21 @@ public class TicketsService {
         } catch (SQLException | ClassNotFoundException e) {
             System.out.println("Database error: " + e.getMessage());
             LoggerService.log("Database error in buyTickets: " + e.getMessage());
+        }
+    }
+
+    private static void printTicket(int ticketNumber, String customerId, String flightCode, Date travelDate) {
+        String fileName = "Ticket_" + ticketNumber + ".txt";
+        try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(fileName, false)))) {
+            pw.println("Ticket Number: " + ticketNumber);
+            pw.println("Passenger: " + customerId);
+            pw.println("Flight: " + flightCode);
+            pw.println("Date: " + travelDate);
+            System.out.println("Ticket exported to " + fileName);
+            LoggerService.log("Ticket exported to " + fileName);
+        } catch (IOException e) {
+            System.out.println("Error printing ticket: " + e.getMessage());
+            LoggerService.log("Error printing ticket: " + e.getMessage());
         }
     }
 

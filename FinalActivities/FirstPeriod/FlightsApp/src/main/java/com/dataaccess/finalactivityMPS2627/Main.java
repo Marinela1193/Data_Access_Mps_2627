@@ -68,13 +68,20 @@ public class Main {
             case BUY_SHORT:
             case BUY_LONG:
                 //we make sure we receive exactly 4 parameters
-                if (args.length != 4) {
+                if (args.length < 4 || args.length > 5) {
                     System.out.println("Error: You must provide all information: customer id, flight id and date. \n");
                     LoggerService.log("Error: You must provide all information: customer id, flight id and date.");
                     showHelp();
-                }else {
-                    //we call the method buyTickets, and we pass  the parameters received
-                    TicketsService.buyTickets(args[1], args[2], args[3]);
+                }else if (args.length == 5){
+                    if (args[4].equals("(print)") || args[4].equals("--print")) {
+                        TicketsService.buyTickets(args[1], args[2], args[3], true);
+                    } else {
+                        System.out.println("Error: Unknown option " + args[4] + "\n");
+                        LoggerService.log("Error: Unknown option in buy: " + args[4]);
+                        showHelp();
+                    }
+                } else {
+                    TicketsService.buyTickets(args[1], args[2], args[3], false);
                 }
                 break;
             case ORIGINS_SHORT:
