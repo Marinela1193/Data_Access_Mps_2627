@@ -80,7 +80,6 @@ public class Main {
                         LoggerService.log("Error: Unknown option in buy: " + args[4]);
                         showHelp();
                     }
-
                 } else {
                     TicketsService.buyTickets(args[1], args[2], args[3], false);
                 }
