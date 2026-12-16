@@ -52,7 +52,7 @@ public class Main {
                     showHelp();
                 } else {
                     //we call the method to add the passengers of the xml file
-                    PassengerService.addPassenger(args[1]);
+                    PassengerService.readPassengersXML(args[1]);
                 }
                 break;
             case FLIGHTS_SHORT:
