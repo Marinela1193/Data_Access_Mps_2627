@@ -1,10 +1,11 @@
 package com.dataaccess.finalactivityMPS2627.util;
 
-
+import com.dataaccess.finalactivityMPS2627.entities.Passenger;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -61,8 +62,12 @@ public class FlightsHibernateManager implements IFlightsDataManager {
     }
 
     @Override
-    public void addPassenger(String filename) {
-
+    public void addPassenger(Set<Passenger> passengers) {
+        Session session = openSession();
+        session.beginTransaction();
+        for(Passenger passenger : passengers)
+            session.persist(passenger);
+        session.getTransaction().commit();
     }
 
     @Override
