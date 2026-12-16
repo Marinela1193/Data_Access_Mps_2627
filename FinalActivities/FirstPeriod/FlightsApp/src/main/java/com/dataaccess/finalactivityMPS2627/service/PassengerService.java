@@ -1,6 +1,6 @@
 package com.dataaccess.finalactivityMPS2627.service;
 
-import com.dataaccess.finalactivityMPS2627.util.ConnectionManager;
+import com.dataaccess.finalactivityMPS2627.util.ConnectionSQLManager;
 import com.dataaccess.finalactivityMPS2627.util.PassengerHandler;
 import com.dataaccess.finalactivityMPS2627.model.Passenger;
 import com.dataaccess.finalactivityMPS2627.util.ValidationClass;
@@ -89,7 +89,7 @@ public class PassengerService {
         String sql = "INSERT INTO passengers (passportno, firstname, lastname, address, phone) VALUES (?, ?, ?, ?, ?)";
 
             //we establish the connection
-        try (Connection conn = ConnectionManager.getConnection()) {
+        try (Connection conn = ConnectionSQLManager.getConnection()) {
             //we deactivate the autosave
             conn.setAutoCommit(false);
 

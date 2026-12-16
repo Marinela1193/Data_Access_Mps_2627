@@ -1,6 +1,6 @@
 package com.dataaccess.finalactivityMPS2627.service;
 
-import com.dataaccess.finalactivityMPS2627.util.ConnectionManager;
+import com.dataaccess.finalactivityMPS2627.util.ConnectionSQLManager;
 import com.dataaccess.finalactivityMPS2627.util.ValidationClass;
 
 import java.io.BufferedWriter;
@@ -66,7 +66,7 @@ public class TicketsService {
                 "AND t.date_of_cancellation IS NULL";
 
         //we connect to our BD
-        try (Connection conn = ConnectionManager.getConnection()) {
+        try (Connection conn = ConnectionSQLManager.getConnection()) {
 
             try (PreparedStatement psmt = conn.prepareStatement(sqlCheckPassenger)) {
                 psmt.setString(1, cleanCustomerId);
@@ -182,7 +182,7 @@ public class TicketsService {
         }
     }
 
-    private static void printTicket(int ticketNumber, String customerId, String flightCode, Date travelDate) {
+    public static void printTicket(int ticketNumber, String customerId, String flightCode, Date travelDate) {
         String fileName = "Ticket_" + ticketNumber + ".txt";
         try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(fileName, false)))) {
             pw.println("Ticket Number: " + ticketNumber);
@@ -227,7 +227,7 @@ public class TicketsService {
         String sqlUpdate = "UPDATE tickets SET date_of_cancellation = CURRENT_DATE " +
                 "WHERE ticket_number = ?";
 
-        try(Connection conn = ConnectionManager.getConnection()) {
+        try(Connection conn = ConnectionSQLManager.getConnection()) {
             conn.setAutoCommit(false);
             try (PreparedStatement pstmSelect = conn.prepareStatement(sqlSelect);
                  PreparedStatement pstmUpdate = conn.prepareStatement(sqlUpdate)) {

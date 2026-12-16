@@ -1,6 +1,6 @@
 package com.dataaccess.finalactivityMPS2627.service;
 
-import com.dataaccess.finalactivityMPS2627.util.ConnectionManager;
+import com.dataaccess.finalactivityMPS2627.util.ConnectionSQLManager;
 import com.dataaccess.finalactivityMPS2627.util.ValidationClass;
 
 import java.sql.*;
@@ -29,7 +29,7 @@ public class FlightService {
 
         //we connect by the connectionManager to our BD and since we are reading a stored function we will use
         //callableStatement
-        try (Connection conn = ConnectionManager.getConnection();
+        try (Connection conn = ConnectionSQLManager.getConnection();
              CallableStatement cstm = conn.prepareCall(sql)) {
             cstm.setString(1, origin.toUpperCase());
             cstm.setString(2, destination.toUpperCase());
@@ -77,7 +77,7 @@ public class FlightService {
 
         //we connect to our BD, and we use preparedStatement since we are receiving parameters, and we need
         // to pass them to our BD
-        try (Connection conn = ConnectionManager.getConnection();
+        try (Connection conn = ConnectionSQLManager.getConnection();
              PreparedStatement pstm = conn.prepareStatement(sql);
              ResultSet rs = pstm.executeQuery()) {
 
@@ -117,7 +117,7 @@ public class FlightService {
                 "INNER JOIN airports a_dest ON f.destination = a_dest.code " +
                 "WHERE a_orig.iata = ?";
 
-        try (Connection conn = ConnectionManager.getConnection();
+        try (Connection conn = ConnectionSQLManager.getConnection();
              PreparedStatement pstm = conn.prepareStatement(sql)) {
             pstm.setString(1, origin.toUpperCase());
             try (ResultSet rs = pstm.executeQuery()) {
