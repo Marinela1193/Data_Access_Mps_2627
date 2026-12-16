@@ -7,7 +7,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-public class ConnectionManager {
+public class ConnectionSQLManager implements IFlightsDataManager {
 
     private static final String DRIVER = "org.postgresql.Driver";
     private static final String PROPERTIES_FILE = "database.properties";
@@ -19,7 +19,7 @@ public class ConnectionManager {
 
     static Connection connection = null;
 
-    private ConnectionManager() {}
+    private ConnectionSQLManager() {}
 
     public static synchronized Connection getConnection() throws SQLException, ClassNotFoundException {
         if (connection == null || connection.isClosed()) {
@@ -47,5 +47,40 @@ public class ConnectionManager {
             }
         }
         return connection;
+    }
+
+    @Override
+    public void searchFlights(String origin, String destination, String date) {
+
+    }
+
+    @Override
+    public void searchOrigins() {
+
+    }
+
+    @Override
+    public void showDestinations(String origin) {
+
+    }
+
+    @Override
+    public void addPassenger(String filename) {
+
+    }
+
+    @Override
+    public void buyTickets(String customer_id, String flight_code, String date) {
+
+    }
+
+    @Override
+    public void buyTickets(String customer_id, String flight_code, String date, boolean print) {
+
+    }
+
+    @Override
+    public void cancelTicket(String customer_id, String date) {
+
     }
 }
