@@ -10,7 +10,7 @@ import java.sql.SQLException;
 import java.util.Properties;
 import java.util.Set;
 
-public class ConnectionSQLManager implements IFlightsDataManager {
+public class ConnectionSQLManager {
 
     private static final String DRIVER = "org.postgresql.Driver";
     private static final String PROPERTIES_FILE = "database.properties";
@@ -52,38 +52,4 @@ public class ConnectionSQLManager implements IFlightsDataManager {
         return connection;
     }
 
-    @Override
-    public void searchFlights(String origin, String destination, String date) {
-
-    }
-
-    @Override
-    public void searchOrigins() {
-
-    }
-
-    @Override
-    public void showDestinations(String origin) {
-
-    }
-
-    @Override
-    public void addPassenger(Set<Passenger> passengers) {
-
-    }
-
-    @Override
-    public void buyTickets(String customer_id, String flight_code, String date) {
-
-    }
-
-    @Override
-    public void buyTickets(String customer_id, String flight_code, String date, boolean print) {
-
-    }
-
-    @Override
-    public void cancelTicket(String customer_id, String date) {
-
-    }
 }
