@@ -24,9 +24,9 @@ BEGIN
         f.duration, 
         f.airlineid, 
         f.distance, 
-        f.plane, 
-        p.total_seats,
-        COUNT(* )t.ticket_number
+        f.plane,
+        (p.total_seats - COUNT(t.ticket_number))::INTEGER AS free_seats,
+        fn_date
     FROM flights f
     INNER JOIN airports a_origin ON f.source = a_origin.code
     INNER JOIN airports a_destin ON f.destination = a_destin.code
