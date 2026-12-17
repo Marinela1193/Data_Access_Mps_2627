@@ -1,10 +1,13 @@
 package com.dataaccess.finalactivityMPS2627.util;
 
-import com.dataaccess.finalactivityMPS2627.entities.Passenger;
+import com.dataaccess.finalactivityMPS2627.entities.JPA.Flight;
+import com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
+import org.hibernate.query.Query;
 
+import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -31,7 +34,6 @@ public class FlightsHibernateManager implements IFlightsDataManager {
         }
     }
 
-    // Equivalente a isConnectionEstablished() del profesor
     public static boolean isConnectionEstablished() {
         try (Session session = openSession()) {
             return session != null && session.isConnected();
@@ -48,7 +50,16 @@ public class FlightsHibernateManager implements IFlightsDataManager {
 
     @Override
     public void searchFlights(String origin, String destination, String date) {
+        try (Session session = openSession()) {
+            Query<Flight> myQuery =
+                    session.createQuery("from com.dataaccess.finalactivityMPS2627.entities.JPA.Flight f where f.source.iata = :origin and f.destination.iata = :destination");
+            List<Flight> flights = myQuery.list();
 
+            for (Flight f : flights) {
+                System.out.printf("Code : %s%n Destination: %s%n  ArrivalTime: %d", Flight.getFlightCode(), Flight.getDestination(), Flight.getArrival());
+
+            }
+        }
     }
 
     @Override

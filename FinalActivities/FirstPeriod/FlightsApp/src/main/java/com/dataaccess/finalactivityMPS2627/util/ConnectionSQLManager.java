@@ -1,14 +1,11 @@
 package com.dataaccess.finalactivityMPS2627.util;
 
-import com.dataaccess.finalactivityMPS2627.entities.Passenger;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
-import java.util.Set;
 
 public class ConnectionSQLManager {
 

@@ -8,13 +8,13 @@
       <property name="connection.driver_class">org.postgresql.Driver</property>
       <property name="connection.username">postgres</property>
       <property name="connection.password">postgres</property>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.Airline"/>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.Airport"/>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.City"/>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.Flight"/>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.Passenger"/>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.Plane"/>
-      <mapping class="com.dataaccess.finalactivityMPS2627.entities.Ticket"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.Airline"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.Airport"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.City"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.Flight"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.Plane"/>
+      <mapping class="com.dataaccess.finalactivityMPS2627.entities.JPA.Ticket"/>
 
       <!-- DB schema will be updated if needed -->
     <!-- <property name="hibernate.hbm2ddl.auto">update</property> -->

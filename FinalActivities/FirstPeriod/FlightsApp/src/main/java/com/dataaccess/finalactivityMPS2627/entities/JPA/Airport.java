@@ -1,4 +1,4 @@
-package com.dataaccess.finalactivityMPS2627.entities;
+package com.dataaccess.finalactivityMPS2627.entities.JPA;
 
 import javax.persistence.*;
 

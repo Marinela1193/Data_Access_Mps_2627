@@ -134,7 +134,7 @@ public class TicketsService {
                 //before saving the consultation and the ticket bought we will deactivate the autocommit
                 conn.setAutoCommit(false);
 
-                try (PreparedStatement psSellTicket = conn.prepareStatement(sqlSellTicket)) {
+                try (PreparedStatement psSellTicket = conn.prepareStatement(sqlSellTicket, Statement.RETURN_GENERATED_KEYS)) {
                     psSellTicket.setString(1, cleanCustomerId);
                     psSellTicket.setString(2, cleanFlightCode);
                     psSellTicket.setDate(3, travelDate);
