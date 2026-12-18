@@ -1,12 +1,23 @@
 package com.dataaccess.finalactivityMPS2627.util;
 
+import com.dataaccess.finalactivityMPS2627.entities.JPA.Airport;
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Flight;
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger;
+import com.dataaccess.finalactivityMPS2627.entities.JPA.Ticket;
+import com.dataaccess.finalactivityMPS2627.service.LoggerService;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.query.Query;
 
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.sql.Date;
+import java.sql.SQLOutput;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
@@ -50,6 +61,22 @@ public class FlightsHibernateManager implements IFlightsDataManager {
 
     @Override
     public void searchFlights(String origin, String destination, String date) {
+        /*if (!ValidationClass.validIata(origin) || !ValidationClass.validIata(destination)) {
+            System.out.println("Error: Origin or Destination are not valid 3-letter code.");
+            LoggerService.log("Error: Origin or Destination are not valid 3-letter code.");
+            return;
+        }
+
+        LocalDate localDate = ValidationClass.correctDate(date);
+        if (localDate == null) {
+            System.out.println("Error: invalid date format. Expected YYYY-MM-DD format.");
+            LoggerService.log("Error: invalid date format. Expected YYYY-MM-DD format.");
+            return;
+        }
+
+        String cleanOrigin = origin.trim().toUpperCase();
+        String cleanDest = destination.trim().toUpperCase();
+
         try (Session session = openSession()) {
             Query<Flight> myQuery =
                     session.createQuery("from com.dataaccess.finalactivityMPS2627.entities.JPA.Flight f where f.source.iata = :origin and f.destination.iata = :destination");
@@ -59,17 +86,60 @@ public class FlightsHibernateManager implements IFlightsDataManager {
                 System.out.printf("Code : %s%n Destination: %s%n  ArrivalTime: %d", Flight.getFlightCode(), Flight.getDestination(), Flight.getArrival());
 
             }
+        }*/
+    }
+
+    //-o, --origins: Shows the airports that are the origin of a flight.
+    @Override
+    public void searchOrigins() {
+        try(Session session = openSession()) {
+            Query<Airport> myOriginsQuery = session.createQuery("SELECT DISTINCT f.source FROM Flight f ORDER BY f.source.name", Airport.class);
+
+            List<Airport> origins = myOriginsQuery.getResultList();
+
+            if(origins.isEmpty()){
+                System.out.println("Currently there are no airports that are the origin of a flight");
+                LoggerService.log("There are no airports to show");
+            }else{
+                for (Airport a : origins) {
+                    System.out.println(a.getId() + " - " + a.getIata() + " - " + a.getName());
+                }
+                LoggerService.log("Airports shown successfully");
+
+            }
+        }catch (Exception e) {
+            System.out.println("Error retrieving origin airports: " + e.getMessage());
+            LoggerService.log("Error retrieving origin airports: " + e.getMessage());
         }
     }
 
-    @Override
-    public void searchOrigins() {
-
-    }
-
+    //-d, --destinations <origin>: Shows the airports that are reachable from
+    //origin. Duplicated should be avoided.
     @Override
     public void showDestinations(String origin) {
+        if (!ValidationClass.validIata(origin)) {
+            System.out.println("Error: Origin or Destination are not valid 3-letter code.");
+            LoggerService.log("Error: Origin or Destination are not valid 3-letter code.");
+            return;
+        }
+        try(Session session = openSession()) {
+            Query<Airport> myDestinationsQuery = session.createQuery("SELECT DISTINCT f.destination FROM Flight f WHERE f.source.iata = :origin ORDER BY f.destination.name");
+            myDestinationsQuery.setParameter("origin", origin);
 
+            List<Airport> destinations = myDestinationsQuery.getResultList();
+            if(destinations.isEmpty()){
+                System.out.println("Currently there are no airports to show");
+                LoggerService.log("There are no airports to show");
+            }else{
+                for (Airport a : destinations) {
+                    System.out.println(a.getId() + " - " + a.getIata() + " - " + a.getName());
+                }
+                LoggerService.log("Airports shown successfully");
+            }
+        }catch (Exception e) {
+            System.out.println("Error retrieving destination airports: " + e.getMessage());
+            LoggerService.log("Error retrieving destination airports: " + e.getMessage());
+        }
     }
 
     @Override
@@ -81,18 +151,191 @@ public class FlightsHibernateManager implements IFlightsDataManager {
         session.getTransaction().commit();
     }
 
+    //-b, --buy <customer id> <flight id> <date>: buy a ticket for a customer
     @Override
     public void buyTickets(String customer_id, String flight_code, String date) {
-
+        buyTickets(customer_id, flight_code, date, false);
     }
 
     @Override
     public void buyTickets(String customer_id, String flight_code, String date, boolean print) {
+        if (!ValidationClass.validCustomerId(customer_id)) {
+            System.out.println("Customer id, the flight id and the date is empty, it must be filled.");
+            LoggerService.log("Customer id, the flight id and the date is empty, it must be filled.");
+            return;
+        }
 
+        if (!ValidationClass.validFlightCode(flight_code)) {
+            System.out.println("Flight code, the flight code is empty, it must be filled.");
+            LoggerService.log("Flight code, the flight code is empty, it must be filled.");
+            return;
+        }
+
+        //we declare our date in order to validate it
+        LocalDate localDate = ValidationClass.correctDate(date);
+        if (localDate == null) {
+            System.out.println("Error: invalid date format. Expected YYYY-MM-DD format.");
+            LoggerService.log("Invalid date format. Expected YYYY-MM-DD format.");
+            return;
+        }
+
+        //we check the date is not a past date
+        if (ValidationClass.pastDate(localDate)) {
+            System.out.println("Error: You cannot buy a ticket for an already past date");
+            LoggerService.log("You cannot buy a ticket for an already past date");
+            return;
+        }
+
+        String cleanCustomerId = customer_id.trim().toUpperCase();
+        String cleanFlightCode = flight_code.trim().toUpperCase();
+
+        Transaction transaction = null;
+
+        try(Session session = openSession()) {
+
+            Passenger passenger = session.get(Passenger.class, cleanCustomerId);
+            if (passenger == null) {
+                System.out.println("Error: Passenger " + cleanCustomerId + " not found.");
+                LoggerService.log("Passenger not found: " + cleanCustomerId);
+                return;
+            }
+
+            Flight flight = session.get(Flight.class, cleanFlightCode);
+            if (flight == null) {
+                System.out.println("Error: Flight " + cleanFlightCode + " not found.");
+                LoggerService.log("Flight not found: " + cleanFlightCode);
+                return;
+            }
+
+            Query<Long> existingTickets = session.createQuery("SELECT COUNT (t) FROM Ticket t WHERE t.passportno.passportno = :customer_id AND t.dateOfTravel = :travel_date AND t.dateOfCancellation IS NULL", Long.class);
+            existingTickets.setParameter("customer_id", cleanCustomerId);
+            existingTickets.setParameter("travel_date", localDate);
+
+            Long count = existingTickets.getSingleResult();
+
+            if(count != null && count > 0){
+                System.out.println("This passenger has already bought a ticket");
+                LoggerService.log("This passenger has already bought a ticket");
+                return;
+            }else{
+                int totalSeats = flight.getPlane().getTotalSeats();
+
+                Query<Long> myQueryTicketsSold = session.createQuery("SELECT COUNT(t) FROM Ticket t WHERE t.flightCode.flightCode = :flight_code AND t.dateOfCancellation IS NULL and t.dateOfTravel = :travel_date", Long.class);
+                myQueryTicketsSold.setParameter("flight_code", cleanFlightCode);
+                myQueryTicketsSold.setParameter("travel_date", localDate);
+                Long soldTickets = myQueryTicketsSold.uniqueResult();
+
+                Long freeSeats = totalSeats - (soldTickets != null ? soldTickets : 0);
+
+                if(freeSeats <= 0){
+                    System.out.println("Error: No available seats left on flight " + cleanFlightCode + " for date " + localDate);
+                    LoggerService.log("No seats available for flight " + cleanFlightCode + " on " + localDate);
+                }else{
+
+                    Ticket ticketSold = new Ticket();
+                    ticketSold.setPassportno(passenger);
+                    ticketSold.setFlightCode(flight);
+                    ticketSold.setDateOfBooking(LocalDate.now());
+                    ticketSold.setDateOfTravel(localDate);
+                    ticketSold.setDateOfCancellation(null);
+
+                    transaction = session.beginTransaction();
+                    session.persist(ticketSold);
+                    transaction.commit();
+
+                    System.out.println("Ticket bought successfully for passenger " + cleanCustomerId + " on flight " + cleanFlightCode);
+                    LoggerService.log("Ticket bought successfully for " + cleanCustomerId);
+                    Integer ticketNumber = ticketSold.getId();
+
+                    if (print) {
+                        printTicket(ticketNumber, passenger.getPassportno(), flight.getFlightCode(), Date.valueOf(localDate));
+                    }
+                }
+            }
+        }catch (Exception e) {
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            System.out.println("Error buying ticket: " + e.getMessage());
+            LoggerService.log("Error buying ticket: " + e.getMessage());
+        }
+
+    }
+
+    public static void printTicket(int ticketNumber, String customerId, String flightCode, Date travelDate) {
+        String fileName = "Ticket_" + ticketNumber + ".txt";
+        try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(fileName, false)))) {
+            pw.println("Ticket Number: " + ticketNumber);
+            pw.println("Passenger: " + customerId);
+            pw.println("Flight: " + flightCode);
+            pw.println("Date: " + travelDate);
+            System.out.println("Ticket exported to " + fileName);
+            LoggerService.log("Ticket exported to " + fileName);
+        } catch (IOException e) {
+            System.out.println("Error printing ticket: " + e.getMessage());
+            LoggerService.log("Error printing ticket: " + e.getMessage());
+        }
     }
 
     @Override
     public void cancelTicket(String customer_id, String date) {
 
+        if (!ValidationClass.validCustomerId(customer_id)) {
+            System.out.println("Customer id, the flight id and the date is empty, it must be filled.");
+            LoggerService.log("Customer id, the flight id and the date is empty, it must be filled.");
+            return;
+        }
+
+        LocalDate localDate = ValidationClass.correctDate(date);
+        if (localDate == null) {
+            System.out.println("Error: invalid date format. Expected YYYY-MM-DD format.");
+            LoggerService.log("Invalid date format. Expected YYYY-MM-DD format.");
+            return;
+        }
+
+        if (ValidationClass.pastDate(localDate)) {
+            System.out.println("Error: You cannot cancel a ticket for an already past date.");
+            LoggerService.log("Past date in cancelTicket.");
+            return;
+        }
+
+        String cleanCustomerId = customer_id.trim().toUpperCase();
+
+        Transaction transaction = null;
+        try(Session session = openSession()) {
+            Query<Ticket> query = session.createQuery(
+                    "FROM Ticket t " +
+                            "WHERE t.passportno.passportno = :customer_id " +
+                            "AND t.dateOfTravel = :travel_date " +
+                            "AND t.dateOfCancellation IS NULL",
+                    Ticket.class
+            );
+            query.setParameter("customer_id", cleanCustomerId);
+            query.setParameter("travel_date", localDate); // Recuerda: localDate, no java.sql.Date
+
+            Ticket ticket = query.uniqueResult();
+
+            if (ticket == null) {
+                System.out.println("The ticket was not found and couldn't be cancelled.");
+                LoggerService.log("The ticket was not found and couldn't be cancelled.");
+                return;
+            }
+
+            transaction = session.beginTransaction();
+            ticket.setDateOfCancellation(LocalDate.now());
+
+            session.merge(ticket);
+            transaction.commit();
+
+            System.out.println("Ticket cancelled successfully");
+            LoggerService.log("Ticket cancelled successfully");
+
+        }catch (Exception e) {
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            System.out.println("Error cancellling ticket: " + e.getMessage());
+            LoggerService.log("Error cancellling ticket: " + e.getMessage());
+        }
     }
 }
