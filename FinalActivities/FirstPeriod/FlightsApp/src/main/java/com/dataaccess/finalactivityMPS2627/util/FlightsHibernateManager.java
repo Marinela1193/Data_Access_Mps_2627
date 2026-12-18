@@ -11,19 +11,22 @@ import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.query.Query;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
+import javax.xml.parsers.SAXParser;
+import javax.xml.parsers.SAXParserFactory;
+import java.io.*;
 import java.sql.Date;
 import java.sql.SQLOutput;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class FlightsHibernateManager implements IFlightsDataManager {
+
+    private static final String PHONE_REGEX = "^[0-9+\\-]{1,12}$";
 
     private static SessionFactory sessionFactory = null;
 
@@ -142,15 +145,107 @@ public class FlightsHibernateManager implements IFlightsDataManager {
         }
     }
 
-    @Override
-    public void addPassenger(Set<Passenger> passengers) {
-        Session session = openSession();
-        session.beginTransaction();
-        for(Passenger passenger : passengers)
-            session.persist(passenger);
-        session.getTransaction().commit();
+
+    public static Set<Passenger> readPassengersXML(String filename){
+        //we declare the file that we are about ot read and that has been passed by the parameter
+        File file = new File(filename);
+
+        //if the file does not exist we show it
+        if (!file.exists()) {
+            System.out.println("Error: File does not exist");
+            LoggerService.log("Error: XML file not found");
+            return null;
+        }
+
+        //we declare a list of passenger to store the information read from the file
+        List<com.dataaccess.finalactivityMPS2627.model.Passenger> list = new ArrayList<>();
+        try {
+            SAXParser saxParser = SAXParserFactory.
+                    newInstance().newSAXParser();
+
+            PassengerHandler handler = new PassengerHandler();
+
+            saxParser.parse(file, handler);
+
+            //we introduce the information of our file in the list thought the method getPassengers of our handler
+            list = handler.getPassengers();
+
+        } catch (Exception e) {
+            System.out.println("Error reading XML file: " + e.getMessage());
+            LoggerService.log("Error parsing XML file: " + e.getMessage());
+            return null;
+        }
+
+        //if the list is empty, and has no information
+        if (list.isEmpty()) {
+            System.out.println("Error: No passengers found in the XML file.");
+            LoggerService.log("No passengers found in XML file: " + filename);
+            return null;
+        }
+
+        Set<Passenger> passengers = new HashSet<>();
+
+        //if we have information then we use a loop to retrieve every passenger of the list and add it to our BD
+        for (Passenger p : passengers) {
+            //if any of the compulsory fields is empty it will lead to error
+            if (p.getPassportno() == null || p.getPassportno().trim().isEmpty() ||
+                    p.getFirstname() == null || p.getFirstname().trim().isEmpty() ||
+                    p.getLastname() == null || p.getLastname().trim().isEmpty()) {
+
+                System.out.println("Error: Missing mandatory fields for passenger.");
+                LoggerService.log("Error: mandatory fields missing.");
+                return null;
+            }
+
+            //if they are not empty then we check they have been written fine
+            if (!ValidationClass.validCustomerId(p.getPassportno())) {
+                System.out.println("Error: Passport format incorrect");
+                LoggerService.log("Error: Passport format incorrect");
+                return null;
+            }
+
+            if (p.getPhone() != null && !p.getPhone().trim().isEmpty() && !p.getPhone().trim().matches(PHONE_REGEX)) {
+                System.out.println("Error: Phone format incorrect");
+                LoggerService.log("Error: Phone format incorrect");
+                return null;
+            }
+
+            Passenger jpaPassenger = new Passenger();
+            jpaPassenger.setPassportno(p.getPassportno().trim().toUpperCase());
+            jpaPassenger.setFirstname(p.getFirstname().trim());
+            jpaPassenger.setLastname(p.getLastname().trim());
+            jpaPassenger.setAddress(p.getAddress());
+            jpaPassenger.setPhone(p.getPhone());
+
+            passengers.add(jpaPassenger);
+
+        }
+        return passengers;
     }
 
+    @Override
+    public void addPassenger(Set<Passenger> passengers) {
+        if (passengers == null || passengers.isEmpty()) {
+            return;
+        }
+        Transaction transaction = null;
+
+        try(Session session = openSession()) {
+            session.beginTransaction();
+            for (Passenger passenger : passengers) {
+                session.persist(passenger);
+            }
+            session.getTransaction().commit();
+            System.out.println("Passengers inserted successfully.");
+            LoggerService.log("Success passengers imported.");
+        }catch (Exception e) {
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            System.out.println("Error importing passengers: " + e.getMessage());
+            LoggerService.log("Rollback executed: " + e.getMessage());
+        }
+    }
     //-b, --buy <customer id> <flight id> <date>: buy a ticket for a customer
     @Override
     public void buyTickets(String customer_id, String flight_code, String date) {
