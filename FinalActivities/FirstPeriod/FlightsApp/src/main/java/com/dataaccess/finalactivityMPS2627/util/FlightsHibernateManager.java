@@ -231,7 +231,7 @@ public class FlightsHibernateManager implements IFlightsDataManager {
         Transaction transaction = null;
 
         try(Session session = openSession()) {
-            session.beginTransaction();
+            transaction = session.beginTransaction();
             for (Passenger passenger : passengers) {
                 session.persist(passenger);
             }
