@@ -1,11 +1,11 @@
 package com.dataaccess.finalactivityMPS2627;
 
-import com.dataaccess.finalactivityMPS2627.service.FlightService;
+import com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger;
 import com.dataaccess.finalactivityMPS2627.service.LoggerService;
-import com.dataaccess.finalactivityMPS2627.service.PassengerService;
-import com.dataaccess.finalactivityMPS2627.service.TicketsService;
+import com.dataaccess.finalactivityMPS2627.util.FlightsHibernateManager;
+import com.dataaccess.finalactivityMPS2627.util.IFlightsDataManager;
 
-import java.util.logging.Logger;
+import java.util.Set;
 
 public class Main {
 
@@ -26,7 +26,10 @@ public class Main {
     private static final String CANCELTICKET_SHORT = "-c";
     private static final String CANCELTICKET_LONG = "--cancel";
 
+
     public static void main(String[] args) {
+
+        IFlightsDataManager dataManager = new FlightsHibernateManager();
 
         //if we do not receive any parameter we show the help menu
         if (args.length == 0) {
@@ -52,8 +55,11 @@ public class Main {
                     showHelp();
                 } else {
                     //we call the method to add the passengers of the xml file
-                    PassengerService.readPassengersXML(args[1]);
-                }
+                    //PassengerService.readPassengersXML(args[1]);
+                    Set<Passenger> passengers = FlightsHibernateManager.readPassengersXML(args[1]);
+                    if (passengers != null && !passengers.isEmpty()) {
+                        dataManager.addPassenger(passengers);
+                    }}
                 break;
             case FLIGHTS_SHORT:
             case FLIGHTS_LONG:
@@ -64,7 +70,8 @@ public class Main {
                     showHelp();
                 }else{
                     //we call the method searchFlights, and we pass the parameters received
-                    FlightService.searchFlights(args[1], args[2], args[3]);
+                    dataManager.searchFlights(args[1], args[2], args[3]);
+                    //FlightService.searchFlights(args[1], args[2], args[3]);
                 }
                 break;
             case BUY_SHORT:
@@ -76,14 +83,16 @@ public class Main {
                     showHelp();
                 }else if (args.length == 5){
                     if (args[4].equals("(print)") || args[4].equals("--print")) {
-                        TicketsService.buyTickets(args[1], args[2], args[3], true);
+                        dataManager.buyTickets(args[1], args[2], args[3], true);
+                        //TicketsService.buyTickets(args[1], args[2], args[3], true);
                     } else {
                         System.out.println("Error: Unknown option " + args[4] + "\n");
                         LoggerService.log("Error: Unknown option in buy: " + args[4]);
                         showHelp();
                     }
                 } else {
-                    TicketsService.buyTickets(args[1], args[2], args[3], false);
+                    //TicketsService.buyTickets(args[1], args[2], args[3], false);
+                    dataManager.buyTickets(args[1], args[2], args[3], false);
                 }
                 break;
             case ORIGINS_SHORT:
@@ -95,7 +104,8 @@ public class Main {
                     showHelp();
                 }else{
                     //we call the method searchOrigins
-                    FlightService.searchOrigins();
+                    //FlightService.searchOrigins();
+                    dataManager.searchOrigins();
                 }
                 break;
             case DESTINATION_SHORT:
@@ -107,7 +117,8 @@ public class Main {
                     showHelp();
                 }else{
                     //we call the method showDestinations
-                    FlightService.showDestinations(args[1]);
+                    //FlightService.showDestinations(args[1]);
+                    dataManager.showDestinations(args[1]);
                 }
                 break;
             case CANCELTICKET_SHORT:
@@ -117,7 +128,8 @@ public class Main {
                     LoggerService.log("Error: you need to write the ID of the passenger and the date");
                     showHelp();
                 }else{
-                    TicketsService.cancelTicket(args[1], args[2]);
+                    //TicketsService.cancelTicket(args[1], args[2]);
+                    dataManager.cancelTicket(args[1], args[2]);
                 }
                 break;
             default:

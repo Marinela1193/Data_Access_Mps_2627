@@ -9,13 +9,13 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
+import org.hibernate.query.NativeQuery;
 import org.hibernate.query.Query;
 
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import java.io.*;
 import java.sql.Date;
-import java.sql.SQLOutput;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -64,7 +64,7 @@ public class FlightsHibernateManager implements IFlightsDataManager {
 
     @Override
     public void searchFlights(String origin, String destination, String date) {
-        /*if (!ValidationClass.validIata(origin) || !ValidationClass.validIata(destination)) {
+        if (!ValidationClass.validIata(origin) || !ValidationClass.validIata(destination)) {
             System.out.println("Error: Origin or Destination are not valid 3-letter code.");
             LoggerService.log("Error: Origin or Destination are not valid 3-letter code.");
             return;
@@ -81,15 +81,30 @@ public class FlightsHibernateManager implements IFlightsDataManager {
         String cleanDest = destination.trim().toUpperCase();
 
         try (Session session = openSession()) {
-            Query<Flight> myQuery =
-                    session.createQuery("from com.dataaccess.finalactivityMPS2627.entities.JPA.Flight f where f.source.iata = :origin and f.destination.iata = :destination");
-            List<Flight> flights = myQuery.list();
+            NativeQuery myFlightsQuery = session.createNativeQuery(
+                    "SELECT * FROM public.fn_showflights_mps(:origin, :destination, :travel_date)"
+            );
+            myFlightsQuery.setParameter("origin", cleanOrigin);
+            myFlightsQuery.setParameter("destination", cleanDest);
+            myFlightsQuery.setParameter("travel_date", localDate);
 
-            for (Flight f : flights) {
-                System.out.printf("Code : %s%n Destination: %s%n  ArrivalTime: %d", Flight.getFlightCode(), Flight.getDestination(), Flight.getArrival());
+            List<Object[]> results = myFlightsQuery.getResultList();
 
+            if (results.isEmpty()) {
+                System.out.println("No flights found.");
+                return;
             }
-        }*/
+
+            for (Object[] row : results) {
+                System.out.println(
+                        "Flight: " + row[0] +
+                                " | Departure: " + row[3] +
+                                " | Arrival: " + row[4] +
+                                " | Total seats: " + row[9] +
+                                " | Sold tickets: " + row[10]
+                );
+            }
+        }
     }
 
     //-o, --origins: Shows the airports that are the origin of a flight.
