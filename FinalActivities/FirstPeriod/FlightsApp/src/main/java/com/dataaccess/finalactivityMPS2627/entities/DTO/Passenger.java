@@ -1,4 +1,4 @@
-package com.dataaccess.finalactivityMPS2627.model;
+package com.dataaccess.finalactivityMPS2627.entities.DTO;
 
 public class Passenger {
     private String passportNo;

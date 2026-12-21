@@ -1,15 +1,11 @@
 package com.dataaccess.finalactivityMPS2627;
 
-import com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger;
+import com.dataaccess.finalactivityMPS2627.service.FlightService;
 import com.dataaccess.finalactivityMPS2627.service.LoggerService;
-import com.dataaccess.finalactivityMPS2627.util.FlightsHibernateManager;
-import com.dataaccess.finalactivityMPS2627.util.IFlightsDataManager;
-
-import java.util.Set;
+import com.dataaccess.finalactivityMPS2627.service.PassengerService;
+import com.dataaccess.finalactivityMPS2627.service.TicketsService;
 
 public class Main {
-
-    //declaramos las opciones como variables para facilitar el código
 
     private static final String HELP_SHORT = "-h";
     private static final String HELP_LONG = "--help";
@@ -28,8 +24,6 @@ public class Main {
 
 
     public static void main(String[] args) {
-
-        IFlightsDataManager dataManager = new FlightsHibernateManager();
 
         //if we do not receive any parameter we show the help menu
         if (args.length == 0) {
@@ -54,12 +48,8 @@ public class Main {
                     LoggerService.log("Error: You must provide an XML file.");
                     showHelp();
                 } else {
-                    //we call the method to add the passengers of the xml file
-                    //PassengerService.readPassengersXML(args[1]);
-                    Set<Passenger> passengers = FlightsHibernateManager.readPassengersXML(args[1]);
-                    if (passengers != null && !passengers.isEmpty()) {
-                        dataManager.addPassenger(passengers);
-                    }}
+                    PassengerService.readPassengersXML(args[1]);
+                    }
                 break;
             case FLIGHTS_SHORT:
             case FLIGHTS_LONG:
@@ -70,8 +60,7 @@ public class Main {
                     showHelp();
                 }else{
                     //we call the method searchFlights, and we pass the parameters received
-                    dataManager.searchFlights(args[1], args[2], args[3]);
-                    //FlightService.searchFlights(args[1], args[2], args[3]);
+                    FlightService.searchFlights(args[1], args[2], args[3]);
                 }
                 break;
             case BUY_SHORT:
@@ -83,16 +72,14 @@ public class Main {
                     showHelp();
                 }else if (args.length == 5){
                     if (args[4].equals("(print)") || args[4].equals("--print")) {
-                        dataManager.buyTickets(args[1], args[2], args[3], true);
-                        //TicketsService.buyTickets(args[1], args[2], args[3], true);
+                        TicketsService.buyTickets(args[1], args[2], args[3], true);
                     } else {
                         System.out.println("Error: Unknown option " + args[4] + "\n");
                         LoggerService.log("Error: Unknown option in buy: " + args[4]);
                         showHelp();
                     }
                 } else {
-                    //TicketsService.buyTickets(args[1], args[2], args[3], false);
-                    dataManager.buyTickets(args[1], args[2], args[3], false);
+                    TicketsService.buyTickets(args[1], args[2], args[3], false);
                 }
                 break;
             case ORIGINS_SHORT:
@@ -104,8 +91,7 @@ public class Main {
                     showHelp();
                 }else{
                     //we call the method searchOrigins
-                    //FlightService.searchOrigins();
-                    dataManager.searchOrigins();
+                    FlightService.searchOrigins();
                 }
                 break;
             case DESTINATION_SHORT:
@@ -113,12 +99,11 @@ public class Main {
                 //we make sure we receive exactly 2 parameters
                 if(args.length != 2) {
                     System.out.println("Error: you need to write the origin \n");
-                    LoggerService.log("Error: you need to write the destination");
+                    LoggerService.log("Error: you need to write the origin");
                     showHelp();
                 }else{
                     //we call the method showDestinations
-                    //FlightService.showDestinations(args[1]);
-                    dataManager.showDestinations(args[1]);
+                    FlightService.showDestinations(args[1]);
                 }
                 break;
             case CANCELTICKET_SHORT:
@@ -128,8 +113,7 @@ public class Main {
                     LoggerService.log("Error: you need to write the ID of the passenger and the date");
                     showHelp();
                 }else{
-                    //TicketsService.cancelTicket(args[1], args[2]);
-                    dataManager.cancelTicket(args[1], args[2]);
+                    TicketsService.cancelTicket(args[1], args[2]);
                 }
                 break;
             default:
@@ -148,9 +132,10 @@ public class Main {
         System.out.println("-h --help: show this help");
         System.out.println("-a, --add <filename.xml>: add the passengers in the XML file to the database.");
         System.out.println("-f, --flights <origin> <destination> <date>: show the flights available from origin to destination");
-        System.out.println("-b, --buy <customerId> <flightId> <date>: buy a ticket for a flight in a specific date");
+        System.out.println("-b, --buy <customerId> <flightId> <date> [--print]: buy a ticket for a flight in a specific date");
         System.out.println("-o, --origins show the origins of the flights");
         System.out.println("-d, --destinations <origin>: show the destinations of the flights from origin");
+        System.out.println("-c, --cancel <customerId> <date>: cancel the ticket");
     }
 
 }

@@ -1,4 +1,4 @@
-package com.dataaccess.finalactivityMPS2627.util;
+package com.dataaccess.finalactivityMPS2627.model;
 
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger;
 

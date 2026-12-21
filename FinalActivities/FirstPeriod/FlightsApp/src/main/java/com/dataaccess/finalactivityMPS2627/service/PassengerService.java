@@ -1,18 +1,14 @@
 package com.dataaccess.finalactivityMPS2627.service;
 
-import com.dataaccess.finalactivityMPS2627.util.ConnectionSQLManager;
+import com.dataaccess.finalactivityMPS2627.entities.DTO.Passenger;
+import com.dataaccess.finalactivityMPS2627.model.FlightsHibernateManager;
+import com.dataaccess.finalactivityMPS2627.model.IFlightsDataManager;
 import com.dataaccess.finalactivityMPS2627.util.PassengerHandler;
-import com.dataaccess.finalactivityMPS2627.model.Passenger;
 import com.dataaccess.finalactivityMPS2627.util.ValidationClass;
 
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import java.io.File;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.Types;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +17,7 @@ public class PassengerService {
 
     //we declare a variable to check that the phone number is valid
     private static final String PHONE_REGEX = "^[0-9+\\-]{1,12}$";
+    private static final IFlightsDataManager dataManager = new FlightsHibernateManager();
 
     public static void readPassengersXML(String filename){
         //we declare the file that we are about ot read and that has been passed by the parameter
@@ -34,7 +31,7 @@ public class PassengerService {
         }
 
         //we declare a list of passenger to store the information read from the file
-        List<Passenger> list = new ArrayList<>();
+        List<Passenger> list;
         try {
             SAXParser saxParser = SAXParserFactory.
                     newInstance().newSAXParser();
@@ -97,53 +94,7 @@ public class PassengerService {
         if (passengers == null || passengers.isEmpty()) {
             return;
         }
-        //we declare our consultation to introduce the passengers in our BD
-        String sql = "INSERT INTO passengers (passportno, firstname, lastname, address, phone) VALUES (?, ?, ?, ?, ?)";
-
-            //we establish the connection
-        try (Connection conn = ConnectionSQLManager.getConnection()) {
-            //we deactivate the autosave
-            conn.setAutoCommit(false);
-
-            try (PreparedStatement pst = conn.prepareStatement(sql)) {
-                for (Passenger p : passengers) {
-                    //we save in our BD the parameters we retrieve from our list
-                    pst.setString(1, p.getPassportNo().trim().toUpperCase());
-                    pst.setString(2, p.getFirstName().trim());
-                    pst.setString(3, p.getLastName().trim());
-
-                    //we check if any of the non compulsory parameters is empty in order to add it as null
-                    if (p.getAddress() == null || p.getAddress().trim().isEmpty()) {
-                        pst.setNull(4, Types.VARCHAR);
-                    } else {
-                        pst.setString(4, p.getAddress().trim());
-                    }
-                    if (p.getPhone() == null || p.getPhone().trim().isEmpty()) {
-                        pst.setNull(5, Types.VARCHAR);
-                    } else {
-                        pst.setString(5, p.getPhone().trim());
-                    }
-
-                    pst.executeUpdate();
-                }
-                // once we run our consultation we save it with commit
-                conn.commit();
-                System.out.println("Passengers inserted successfully");
-                LoggerService.log("Success passengers imported.");
-
-            } catch (SQLException ex) {
-                //in case an error is catch, we will not save the data retrieved form our consult
-                conn.rollback();
-                System.out.println("Transaction rolled back");
-                LoggerService.log("Rollback executed");
-            }finally{
-                //when we finish we will activate again the autosaving
-                conn.setAutoCommit(true);
-            }
-        } catch (SQLException | ClassNotFoundException e) {
-            System.out.println("Database error: " + e.getMessage());
-            LoggerService.log("Database connection error: " + e.getMessage());
-            }
-        }
+        dataManager.addPassenger(passengers);
     }
+}
 

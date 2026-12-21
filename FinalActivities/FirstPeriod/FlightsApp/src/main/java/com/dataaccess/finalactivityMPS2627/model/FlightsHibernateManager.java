@@ -1,10 +1,12 @@
-package com.dataaccess.finalactivityMPS2627.util;
+package com.dataaccess.finalactivityMPS2627.model;
 
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Airport;
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Flight;
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Passenger;
 import com.dataaccess.finalactivityMPS2627.entities.JPA.Ticket;
 import com.dataaccess.finalactivityMPS2627.service.LoggerService;
+import com.dataaccess.finalactivityMPS2627.util.PassengerHandler;
+import com.dataaccess.finalactivityMPS2627.util.ValidationClass;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
@@ -173,7 +175,7 @@ public class FlightsHibernateManager implements IFlightsDataManager {
         }
 
         //we declare a list of passenger to store the information read from the file
-        List<com.dataaccess.finalactivityMPS2627.model.Passenger> list = new ArrayList<>();
+        List<com.dataaccess.finalactivityMPS2627.entities.DTO.Passenger> list = new ArrayList<>();
         try {
             SAXParser saxParser = SAXParserFactory.
                     newInstance().newSAXParser();
